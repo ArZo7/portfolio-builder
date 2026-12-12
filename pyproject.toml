@@ -1,0 +1,40 @@
+[project]
+name = "portfolio-builder"
+version = "1.0.0"
+description = "Build a diversified portfolio of top companies, index funds, bonds and gold, sized to your risk level and stress-tested"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Arya" }]
+requires-python = ">=3.10"
+keywords = ["portfolio", "asset allocation", "stock picking", "bonds", "risk parity", "backtest", "monte carlo"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = ["pandas>=2.2", "numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "yfinance>=0.2.40"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5"]
+
+[project.scripts]
+portfolio-builder = "portfolio_builder.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["portfolio_builder"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "E731"]
