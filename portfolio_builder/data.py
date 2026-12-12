@@ -35,7 +35,10 @@ def fetch_prices(tickers: list[str], period: str = "15y", use_cache: bool = True
     want = sorted(set(tickers))
     path = CACHE / f"prices_{_key(period, *want)}.pkl"
     if use_cache and path.exists() and time.time() - path.stat().st_mtime < max_age_hours * 3600:
-        return pd.read_pickle(path)
+        try:
+            return pd.read_pickle(path)
+        except Exception:  # written by another pandas version, or truncated: just download again
+            path.unlink(missing_ok=True)
     import yfinance as yf
 
     raw = yf.download(want, period=period, auto_adjust=True, progress=False, timeout=30, threads=True)

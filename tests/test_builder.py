@@ -224,3 +224,18 @@ def test_cli_holdings_file(tmp_path, capsys):
     f.write_text("ticker,shares\nvti,50\nTSLA,10\n")
     assert main(["build", "--demo", "--no-backtest", "--amount", "0", "--holdings", str(f), "--out", str(tmp_path)]) == 0
     assert "SELL" in capsys.readouterr().out
+
+
+def test_unreadable_price_cache_is_downloaded_again(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    idx = pd.bdate_range("2024-01-01", periods=100)
+    fake = types.SimpleNamespace(download=lambda *a, **k: pd.DataFrame({"Close": np.linspace(10, 20, 100)}, index=idx))
+    monkeypatch.setitem(sys.modules, "yfinance", fake)
+    monkeypatch.setattr(data, "CACHE", tmp_path)
+    path = tmp_path / f"prices_{data._key('1y', 'SPY')}.pkl"
+    path.write_bytes(b"not a pickle")
+    out = data.fetch_prices(["SPY"], period="1y")
+    assert list(out.columns) == ["SPY"] and len(out) == 100
+    assert pd.read_pickle(path).equals(out)  # cache rewritten

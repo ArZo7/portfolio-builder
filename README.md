@@ -128,7 +128,7 @@ portfolio_builder/
 ```bash
 pip install -e ".[dev]"
 ruff check .
-pytest -q        # 28 tests, fully offline
+pytest -q        # 29 tests, fully offline
 ```
 
 ## Disclaimer
