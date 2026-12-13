@@ -226,6 +226,13 @@ def test_cli_holdings_file(tmp_path, capsys):
     assert "SELL" in capsys.readouterr().out
 
 
+
+def test_cli_holdings_outside_the_universe_are_sold(tmp_path, capsys):
+    f = tmp_path / "h.csv"
+    f.write_text("ticker,shares\nVTI,10\nARKK,5\n")  # ARKK is not one of the built-in candidates
+    assert main(["build", "--demo", "--no-backtest", "--holdings", str(f), "--out", str(tmp_path)]) == 0
+    assert any(line.split()[:3] == ["SELL", "5", "ARKK"] for line in capsys.readouterr().out.splitlines())
+
 def test_unreadable_price_cache_is_downloaded_again(tmp_path, monkeypatch):
     import sys
     import types

@@ -56,15 +56,16 @@ def _split(s: str) -> tuple[str, ...]:
     return tuple(t.strip().upper() for t in s.split(",") if t.strip())
 
 
-def _load(args) -> tuple[pd.DataFrame, pd.DataFrame | None, str]:
+def _load(args, held: tuple[str, ...] = ()) -> tuple[pd.DataFrame, pd.DataFrame | None, str]:
+    """Prices for the universe, --include and anything already held (so it can be sold), plus fundamentals."""
     extra = _split(args.include)
     if args.demo:
-        tickers = all_tickers(extra)
+        tickers = all_tickers(extra + held)
         prices = data.demo_prices(tickers)
         fund = None if args.no_fundamentals else data.demo_fundamentals([t for t in tickers if t in STOCKS or t in extra])
         return prices, fund, "synthetic demo"
     print("Downloading 15 years of prices…", file=sys.stderr)
-    prices = data.fetch_prices(all_tickers(extra))
+    prices = data.fetch_prices(all_tickers(extra + held))
     fund = None
     if not args.no_fundamentals:
         print("Fetching company fundamentals…", file=sys.stderr)
@@ -128,13 +129,17 @@ def _print_plan(a: builder.Allocation, orders: pd.DataFrame, checks: pd.DataFram
 
 
 def cmd_build(args) -> int:
-    prices, fund, source = _load(args)
+    holdings = _read_holdings(args.holdings) if args.holdings else None
+    prices, fund, source = _load(args, tuple(holdings.index) if holdings is not None else ())
     profile = PROFILES[args.profile]
     a = builder.build(prices, profile, args.stocks, fund, include=_split(args.include), exclude=_split(args.exclude),
                       equity_return=args.equity_return, target_vol=args.target_vol, style=args.style,
                       require_uptrend=not args.allow_downtrend)
     last = prices.ffill().iloc[-1]
-    holdings = _read_holdings(args.holdings) if args.holdings else None
+    if holdings is not None:
+        unpriced = [t for t in holdings.index if pd.isna(last.get(t))]
+        if unpriced:
+            raise SystemExit(f"no price found for {', '.join(unpriced)} in your holdings; check the tickers")
     orders = builder.orders(a, last, args.amount, holdings, args.fractional)
     crises = risk.crisis_replay(a, prices)
     shocks = risk.what_if(a, prices)
