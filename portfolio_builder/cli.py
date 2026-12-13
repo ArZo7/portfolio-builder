@@ -74,11 +74,21 @@ def _load(args, held: tuple[str, ...] = ()) -> tuple[pd.DataFrame, pd.DataFrame 
 
 
 def _read_holdings(path: str) -> pd.Series:
-    df = pd.read_csv(path)
-    df.columns = [c.strip().lower() for c in df.columns]
+    try:
+        df = pd.read_csv(path)
+    except FileNotFoundError:
+        raise SystemExit(f"holdings file not found: {path}") from None
+    except (pd.errors.EmptyDataError, pd.errors.ParserError) as e:
+        raise SystemExit(f"could not read holdings file {path}: {e}") from None
+    df.columns = [str(c).strip().lower() for c in df.columns]
     if not {"ticker", "shares"} <= set(df.columns):
         raise SystemExit("holdings CSV needs the columns ticker,shares")
-    return df.groupby(df["ticker"].str.upper().str.strip())["shares"].sum()
+    df = df.dropna(subset=["ticker"])
+    shares = pd.to_numeric(df["shares"], errors="coerce")
+    bad = df.loc[shares.isna(), "ticker"].astype(str).tolist()
+    if bad:
+        raise SystemExit(f"holdings CSV has a missing or non-numeric share count for {', '.join(bad)}")
+    return shares.groupby(df["ticker"].astype(str).str.upper().str.strip()).sum()
 
 
 def _print_plan(a: builder.Allocation, orders: pd.DataFrame, checks: pd.DataFrame, crises: pd.DataFrame,
