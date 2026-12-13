@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Rebalancing now works for holdings outside the built-in candidate list: their prices are downloaded and they are sold.
+- A missing or malformed holdings CSV stops with a clear message instead of a traceback.
+
 ## 1.0.0 (2026-12-12)
 
 - Scores 31 large companies on momentum, risk-adjusted return, stability and quality (rank-based).
